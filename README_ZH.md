@@ -41,8 +41,9 @@
 
 ## 🗞️ 新闻
 
+> - **\[06 / 2026\]** 我们的系统演示论文 "*DBCooker: A Database Kernel-Specialized Coding Agent Harness*" 已被 [VLDB 2026](https://arxiv.org/abs/2604.06231) 接收！🎉 📚
 > - **\[04 / 2026\]** **OpenCook v1.0** 已正式发布。这是首个专为编码代理打造、面向具体项目的个性化层，演示视频见 [YouTube](https://www.youtube.com/watch?v=JmgN2mUS2Qk)。我们目前正在准备可复用的编码菜谱集，欢迎社区贡献！🔔 👫
-> - **\[02 / 2026\]:** 我们的论文 "*Automating Database-Native Function Code Synthesis with LLMs*" 已被 [SIGMOD 2026](https://arxiv.org/abs/2604.06231) 接收！🎉 🎉 🎉
+> - **\[02 / 2026\]** 我们的论文 "*Automating Database-Native Function Code Synthesis with LLMs*" 已被 [SIGMOD 2026](https://arxiv.org/abs/2604.06231) 接收！🎉 🎉 🎉
 
 
 <a id="introduction"></a>
