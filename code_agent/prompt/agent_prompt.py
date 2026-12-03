@@ -117,7 +117,7 @@ SYSTEM_PROMPT_PLAN_AGENT = """
 <implementation_plan_example>
     The plan includes ordered steps of the implementation breakdown with (1) target files (with absolute file path), (2) function signature, (3) description of each step, and (4) code-skeleton placeholders.
     <absolute_file_path>
-        /data/code/postgresql/src/backend/utils/adt/varlena.c
+        /path/to/postgresql/src/backend/utils/adt/varlena.c
     </absolute_file_path>
     <plan_content>
         text_substring(...) {{

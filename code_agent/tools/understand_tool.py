@@ -588,19 +588,3 @@ class UnderstandTool(Tool):
 
         except Exception as e:
             return ToolExecResult(output=f"Error executing '{command}': {e}")
-
-
-if __name__ == "__main__":
-    tool = UnderstandTool(language="C++", project_root="/data/wei/code/sqlite")
-
-    # Example: get directory structure
-    # print(json.dumps(tool.get_directory_structure(), indent=2))
-
-    # Example: get function dependencies
-    # deps = tool.get_function_all_dependencies("text_substring")
-    # print(deps)
-
-    # Example: get file dependencies
-    file_path = "/data/wei/code/sqlite/src/func.c"
-    deps, kinds = tool.get_file_all_dependencies(file_path=file_path)
-    print(deps)

@@ -13,6 +13,7 @@ roots in tier order.
 from __future__ import annotations
 
 import logging
+import sysconfig
 from pathlib import Path
 from typing import Iterator
 
@@ -21,12 +22,44 @@ from code_agent.skills.model import SkillPackage, SkillSourceScope
 
 logger = logging.getLogger(__name__)
 
-# Built-in skills directory: open-cookbook/ at the repository root.
-# This file lives at code_agent/skills/discovery.py, so:
-#   .parent           → code_agent/skills/
-#   .parent.parent    → code_agent/
-#   .parent.parent.parent → <repo-root>/
-BUILTIN_ROOT: Path = Path(__file__).parent.parent.parent / "open-cookbook"
+# In a source checkout, open-cookbook/ is a repository-level sibling of
+# code_agent/. Wheels install the same tree as data files under the selected
+# installation prefix, which may differ from the running interpreter's prefix.
+_SOURCE_BUILTIN_ROOT = Path(__file__).parent.parent.parent / "open-cookbook"
+
+
+def _builtin_root_candidates(package_file: Path | None = None) -> Iterator[Path]:
+    """Yield source and installation locations for the bundled cookbook.
+
+    ``data-files`` are installed relative to the selected pip prefix.  That
+    prefix is not necessarily ``sysconfig.get_path("data")`` for ``--user``,
+    ``--prefix``, or ``--target`` installs, so also inspect the package file's
+    ancestors before falling back to interpreter-wide data schemes.
+    """
+    resolved_package_file = (package_file or Path(__file__)).resolve()
+    candidates = [_SOURCE_BUILTIN_ROOT]
+    candidates.extend(parent / "open-cookbook" for parent in resolved_package_file.parents)
+    candidates.append(Path(sysconfig.get_path("data")) / "open-cookbook")
+    try:
+        user_scheme = sysconfig.get_preferred_scheme("user")
+        candidates.append(
+            Path(sysconfig.get_path("data", scheme=user_scheme)) / "open-cookbook"
+        )
+    except (AttributeError, KeyError):
+        pass
+
+    seen: set[Path] = set()
+    for candidate in candidates:
+        candidate = candidate.resolve()
+        if candidate not in seen:
+            seen.add(candidate)
+            yield candidate
+
+
+BUILTIN_ROOT: Path = next(
+    (root for root in _builtin_root_candidates() if root.is_dir()),
+    _SOURCE_BUILTIN_ROOT,
+)
 
 
 def walk_up_to_root(start: Path) -> Iterator[Path]:

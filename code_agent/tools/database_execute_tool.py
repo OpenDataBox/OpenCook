@@ -12,9 +12,7 @@ except ImportError:
 from code_agent.tools.base import Tool, ToolCallArguments, ToolExecResult, ToolParameter
 from code_agent.tools.database.postgresql_compile_test import compile_postgresql
 from code_agent.tools.database.sqlite_compile_test import compile_sqlite
-from code_agent.utils.config import get_database_config, get_current_database
-
-install_folder: str = get_database_config(get_current_database()).install_folder
+from code_agent.utils.config import get_database_config
 
 CompileToolModes = [
     "syntax",
@@ -66,11 +64,6 @@ class DatabaseExecuteTool(Tool):
                 required=True,
                 enum=CompileToolDatabases,
             ),
-            ToolParameter(
-                name="database",
-                type="dict",
-                description="The implemented code to be verified.",
-            ),
         ]
 
     @override
@@ -94,17 +87,10 @@ class DatabaseExecuteTool(Tool):
 
         elif mode == "compliance":
             if database == "postgresql":
+                install_folder = get_database_config("postgresql").install_folder
                 is_success, result = compile_postgresql(os.getcwd(), install_folder)
             elif database == "sqlite":
-                # is_success, result = compile_sqlite(os.getcwd())
-                is_success = False
-                result = """
-                /usr/bin/ld: /tmp/ccfcYPDE.o: in function `substrFunc':
-/data/wei/code/sqlite5435/build/sqlite3.c:132689: undefined reference to `sqlite3Utf8ByteLen'
-/usr/bin/ld: /data/wei/code/sqlite5435/build/sqlite3.c:132690: undefined reference to `sqlite3Utf8ByteLen'
-collect2: error: ld returned 1 exit status
-make: *** [/data/wei/code/sqlite5435/main.mk:2136: sqlite3] Error 1
-                """
+                is_success, result = compile_sqlite(os.getcwd())
             else:
                 is_success, result = True, "Skipped."
 

@@ -240,7 +240,11 @@ class DatabaseVerifyTool(Tool):
             base_commit = str(arguments["base_commit"]) if "base_commit" in arguments else "HEAD"
 
             if database == "postgresql":
-                extensions = (".c", ".h")
+                # PostgreSQL headers are not reliable standalone translation
+                # units: catalog headers contain BKI/DATA macros, and normal
+                # headers depend on Postgres type/macro context. Header edits
+                # are therefore validated by the build/compliance stage.
+                extensions = (".c",)
                 ts_lang = "c"
                 compiler, flags = "gcc", [f"-I{os.getcwd()}/src/include"]
             elif database == "sqlite":

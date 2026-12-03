@@ -42,3 +42,23 @@ include-package-data = true
 
 [tool.setuptools.packages.find]
 include = ["code_agent*"]
+
+[tool.setuptools.data-files]
+"open-cookbook/sqlite-builtin-function" = [
+  "open-cookbook/sqlite-builtin-function/SKILL.md",
+]
+"open-cookbook/sqlite-builtin-function/references" = [
+  "open-cookbook/sqlite-builtin-function/references/*.md",
+]
+"open-cookbook/postgresql-builtin-function" = [
+  "open-cookbook/postgresql-builtin-function/SKILL.md",
+]
+"open-cookbook/postgresql-builtin-function/references" = [
+  "open-cookbook/postgresql-builtin-function/references/*.md",
+]
+"open-cookbook/duckdb-builtin-function" = [
+  "open-cookbook/duckdb-builtin-function/SKILL.md",
+]
+"open-cookbook/duckdb-builtin-function/references" = [
+  "open-cookbook/duckdb-builtin-function/references/*.md",
+]
