@@ -19,16 +19,12 @@ logger = logging.getLogger(__name__)
 
 import sqlglot
 
-import sys
-
 from pyexpat.errors import messages
 _spec_files = {
     "postgresql": "data/benchmark/postgresql/postgresql_functions_with_testcase_code_understand.json",
     "sqlite": "data/benchmark/sqlite/sqlite_functions_with_testcase_code_understand.json",
     "duckdb": "data/benchmark/duckdb/duckdb_functions_with_testcase_code_understand.json",
 }
-
-# sys.path = ["/data/wei/program/DBCooker"] + sys.path
 
 from code_agent.agent.agent_basics import AgentExecution, AgentState, AgentStep, AgentStepState
 from code_agent.tools import tools_registry
@@ -1101,12 +1097,3 @@ class BaseAgent(ABC):
             return {'success': True, 'matches': [], 'error': 'search timed out'}
         except Exception as e:
             return {'success': False, 'matches': [], 'error': str(e)}
-
-
-if __name__ == "__main__":
-    compile_folder = "/data/wei/code/sqlite5435"
-    pattern = "sqlite"
-    # result = BaseAgent.check_code_element_by_grep(compile_folder, pattern)
-
-    result = BaseAgent.get_inner_specification()
-    print(result)

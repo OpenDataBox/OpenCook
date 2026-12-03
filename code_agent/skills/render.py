@@ -24,7 +24,7 @@ def render_skills_section(packages: list[SkillPackage]) -> str:
     lines = [
         "<available_skills>",
         "A skill provides domain-specific instructions stored in a SKILL.md file.",
-        "Call the `skill` tool with the skill name to load full instructions.",
+        'Call the `skill` tool with `{"name": "<skill-name>"}` to load full instructions.',
         "",
         "### Available skills",
     ]

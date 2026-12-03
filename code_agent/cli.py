@@ -32,6 +32,24 @@ _ = load_dotenv()
 console = Console()
 
 
+def _normalize_task_payload(task: str | dict, database: str) -> dict:
+    """Return the batch-function task dictionary expected by CodeAgent."""
+    if isinstance(task, dict):
+        payload = dict(task)
+    else:
+        payload = {
+            "func_name": task,
+            "description": task,
+        }
+    fallback = str(payload.get("func_name") or payload.get("description") or "").strip()
+    payload["func_name"] = str(payload.get("func_name") or fallback).strip()
+    payload["description"] = str(payload.get("description") or fallback).strip()
+    payload["database"] = str(payload.get("database") or database).strip()
+    for key in ("example", "file_path", "category"):
+        payload[key] = str(payload.get(key) or "")
+    return payload
+
+
 def resolve_config_file(config_file: str) -> str:
     """
     Resolve config file with backward compatibility.
@@ -108,7 +126,7 @@ def run_command(
 
 
 def run(
-        task: dict | None,
+        task: str | dict | None,
         file_path: str | None,
         patch_path: str,
         provider: str | None = None,
@@ -126,7 +144,7 @@ def run(
     """
     Run the main OpenCook execution flow for a project-specific task.
     Args:
-        tasks: the task that you want your agent to solve. This is required to be in the input
+        task: the task that you want your agent to solve. This may be a raw string or structured task dict.
         model: the model expected to be use
         working_dir: the working directory of the agent. This should be set either in cli or in the config file
 
@@ -138,6 +156,7 @@ def run(
 
     # Apply backward compatibility for config file
     config_file = resolve_config_file(config_file)
+    database = get_current_database(config_file)
 
     if file_path:
         if task:
@@ -257,8 +276,10 @@ def run(
         if selected_console_type == ConsoleType.RICH and hasattr(cli_console, "set_agent_context"):
             cli_console.set_agent_context(code_agent, config.code_agent, config_file, trajectory_file)
 
+        task_payload = _normalize_task_payload(task, database)
+
         execution = asyncio.run(
-            asyncio.wait_for(code_agent.run(task, task_args), timeout=TIMEOUT)
+            asyncio.wait_for(code_agent.run(task_payload, task_args), timeout=TIMEOUT)
         )
 
         console.print(f"\n[green]Trajectory saved to: {code_agent.trajectory_file}[/green]")

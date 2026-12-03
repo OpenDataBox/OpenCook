@@ -1,0 +1,20 @@
+opencook_config.yaml
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+dist/
+build/
+
+# Runtime outputs
+trajectories/
+results/
+*.log
+
+# Local validation suites (publish after their structure is standardized)
+/tests/
+/skill-evals/
+/internal-tests/

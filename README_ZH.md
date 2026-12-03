@@ -41,9 +41,10 @@
 
 ## 🗞️ 新闻
 
-> - **\[06 / 2026\]** 我们的系统演示论文 "*DBCooker: A Database Kernel-Specialized Coding Agent Harness*" 已被 [VLDB 2026](https://arxiv.org/abs/2604.06231) 接收！🎉 📚
-> - **\[04 / 2026\]** **OpenCook v1.0** 已正式发布。这是首个专为编码代理打造、面向具体项目的个性化层，演示视频见 [YouTube](https://www.youtube.com/watch?v=JmgN2mUS2Qk)。我们目前正在准备可复用的编码菜谱集，欢迎社区贡献！🔔 👫
-> - **\[02 / 2026\]** 我们的论文 "*Automating Database-Native Function Code Synthesis with LLMs*" 已被 [SIGMOD 2026](https://arxiv.org/abs/2604.06231) 接收！🎉 🎉 🎉
+> - **\[11 / 2026\]** **OpenCook** 现已在 [`open-cookbook`](./open-cookbook) 中推出首批可复用的 coding cookbook recipes。首批内容覆盖 SQLite、PostgreSQL 和 DuckDB 的内置 SQL 函数，包含实现入口、注册模式、函数族指引及常见失败模式。欢迎社区贡献！🍳 📚
+> - **\[06 / 2026\]** 我们的系统演示论文 "*DBCooker: A Database Kernel-Specialized Coding Agent Harness*" 已被 [VLDB 2026](https://www.vldb.org/pvldb/vol19/p4842-zhou.pdf) 接收！🎉 📚
+> - **\[04 / 2026\]** **OpenCook** 已正式发布。这是首个专为编码代理打造、面向具体项目的个性化层，演示视频见 [YouTube](https://www.youtube.com/watch?v=JmgN2mUS2Qk)。我们目前正在准备可复用的编码菜谱集，欢迎社区贡献！🔔 👫
+> - **\[02 / 2026\]** 我们的论文 "*Automating Database-Native Function Code Synthesis with LLMs*" 已被 [SIGMOD 2026](https://dl.acm.org/doi/10.1145/3802018) 接收！🎉 🎉 🎉
 
 
 <a id="introduction"></a>
@@ -161,7 +162,7 @@ Working → Episodic → Project → Long-Term。即使是持续数小时的个�
 ### 第 1 步：安装
 
 ```bash
-git clone https://github.com/weAIDB/OpenCook.git && cd OpenCook
+git clone https://github.com/OpenDataBox/OpenCook.git && cd OpenCook
 uv venv --python 3.10 && source .venv/bin/activate
 uv pip install -e .
 ```
@@ -215,32 +216,32 @@ python -m code_agent --help
 
 ### 第 3 步：配置
 
-可以直接以仓库附带的 `opencook_config.yaml` 为起点，或者先复制一份再修改：
+请先复制仓库附带的示例配置 `opencook_config.example.yaml`，再进行修改：
 
 ```bash
-cp opencook_config.yaml my_opencook_config.yaml
+cp opencook_config.example.yaml opencook_config.yaml
 ```
 
 然后根据你的运行环境更新数据库路径、模型提供商和代理设置。
-完整配置结构请参见仓库根目录下的 `opencook_config.yaml`。
+完整配置结构请参见仓库根目录下的 `opencook_config.example.yaml`。
 
 你也可以通过环境变量全局指定配置文件：
 
 ```bash
-export OPENCOOK_CONFIG_FILE=my_opencook_config.yaml
+export OPENCOOK_CONFIG_FILE=opencook_config.yaml
 ```
 
 ### 第 4 步：开始烹饪
 
 ```bash
 # 交互式 TUI（推荐）
-opencook interactive --config-file my_opencook_config.yaml
+opencook interactive --config-file opencook_config.yaml
 
 # 无界面单任务模式
-opencook run "Implement the BOOL_AND aggregate function for SQLite" --config-file my_opencook_config.yaml
+opencook run "Implement the BOOL_AND aggregate function for SQLite" --config-file opencook_config.yaml
 
 # 启动一个交互式 PostgreSQL 会话
-opencook interactive --database postgresql --config-file my_opencook_config.yaml
+opencook interactive --database postgresql --config-file opencook_config.yaml
 ```
 
 
@@ -308,7 +309,9 @@ Plan / Code / Test 三个代理角色都可以独立使用**不同的模型和�
 
 ### 编写一个 Recipe
 
-OpenCook 在仓库根目录自带一套内置 recipe 库，位于 `open-cookbook/`。用户自定义 recipe 则放在项目目录下的 `.opencook/skills/` 中，运行时会自动发现。两者都以 `SKILL.md` 作为入口文件：
+OpenCook 在仓库根目录的 `open-cookbook/` 中自带一套内置 recipe 库。用户自定义 recipe 则放在项目目录下的 `.opencook/skills/` 中，运行时会自动发现。两者都以 `SKILL.md` 作为入口文件：
+
+当前内置库覆盖 SQLite、PostgreSQL 和 DuckDB 的内置 SQL 函数，包含实现入口、注册模式、函数族指引以及常见失败模式。
 
 ```
 .opencook/skills/

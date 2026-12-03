@@ -101,21 +101,6 @@ class OpenAICompatibleClient(BaseLLMClient):
             extra_headers: dict[str, str] | None = None,
     ) -> ChatCompletion:
         """Create a response using the provider's API. This method will be decorated with retry logic."""
-        # print("message_history:", self.message_history)l
-        # with open("/data/wei/program/DBCooker/message_history.pickle", "wb") as wf:
-        #     pickle.dump(self.message_history, wf)
-
-        # # TOOD: to be removed.
-        # self.message_history.append(
-        #     {
-        #         "role": "user",
-        #         "content": "Please remember to effectively utilize the provided plans to reduce the steps "
-        #                    "to explore the database and place the implementation in the correct source files. "
-        #                    "Assume that all the required functions are not implemented and "
-        #                    "do not waste steps to verify whether the existence."
-        #     }
-        # )
-
         response = self.client.chat.completions.create(
             model=model_config.model,
             messages=self.message_history,
@@ -130,13 +115,6 @@ class OpenAICompatibleClient(BaseLLMClient):
             extra_headers=extra_headers if extra_headers else None,
             n=1,
         )
-
-        # # TODO: to be removed.
-        # with open('/data/wei/program/DBCooker/results/response_sqlite.pkl', 'wb') as file:
-        #     pickle.dump(response, file)
-
-        # with open('/data/wei/program/DBCooker/results/response_sqlite.pkl', 'rb') as file:
-        #     response = pickle.load(file)
 
         return response
 

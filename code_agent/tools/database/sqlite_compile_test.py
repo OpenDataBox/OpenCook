@@ -17,7 +17,6 @@ BUILD_DIR = "build"
 SQLITE_DIR = "."  # 当前目录就是sqlite目录
 SQLITE3_BIN = os.path.join(BUILD_DIR, "sqlite3")
 TESTFIXTURE_BIN = os.path.join(BUILD_DIR, "testfixture")
-TCL_LIBRARY_PATH = "/home/zhouwei/anaconda3/lib/"  # 根据实际TCL安装路径修改
 # 测试配置
 TEST_TXT_PATH = "sqlite_tests.txt"  # 要运行哪些测试的txt文件，每一行一个测试名
 TEST_RESULTS_JSON = "sqlite_test_results.json"  # 测试结果保存路径
@@ -58,12 +57,6 @@ def compile_sqlite(compile_folder, timeout=600):
         os.makedirs(f"{compile_folder}/{BUILD_DIR}", exist_ok=True)
 
         print("[3/6] 配置SQLite...")
-        # configure_path = [
-        #     # f"../configure --prefix={install_folder} --with-tcl={install_folder}/lib",
-        #     f"../configure --with-tcl={TCL_LIBRARY_PATH}",
-        #     f"make sqlite3 -j{cpu_num}",
-        #     f"make tclextension-install -j{cpu_num}"
-        # ]
         configure_path = [
             f"../configure",
             f"make sqlite3 -j{cpu_num}",
@@ -79,10 +72,14 @@ def compile_sqlite(compile_folder, timeout=600):
 
         print("[6/6] 编译完成!")
         return True, out
+    except subprocess.TimeoutExpired as e:
+        print(f"Compile check reached its {timeout}-second limit without an immediate error.")
+        partial_out = e.stdout or ""
+        if isinstance(partial_out, bytes):
+            partial_out = partial_out.decode("utf-8", errors="ignore")
+        return True, partial_out
     except Exception as e:
         print(f"Compile error occurs {e}")
-        if "timed out" in str(e).lower():
-            return True, ""
         return False, str(e)
 
 

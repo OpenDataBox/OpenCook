@@ -206,34 +206,56 @@ Notes for using the `str_replace` command:
 
     def str_replace(self, path: Path, old_str: str, new_str: str | None) -> ToolExecResult:
         """Implement the str_replace command, which replaces old_str with new_str in the file content"""
-        # Read the file content
-        file_content = self.read_file(path).expandtabs()
-        old_str = old_str.expandtabs()
-        new_str = new_str.expandtabs() if new_str is not None else ""
+        file_content = self.read_file(path)
+        replacement = new_str if new_str is not None else ""
 
         # Check if old_str is unique in the file
         occurrences = file_content.count(old_str)
-        if occurrences == 0:
-            raise ToolError(
-                f"No replacement was performed, old_str `{old_str}` did not appear verbatim in {path}."
+        if occurrences == 1:
+            replacement_start = file_content.index(old_str)
+            replacement_end = replacement_start + len(old_str)
+            replacement_line = file_content[:replacement_start].count("\n")
+            applied_replacement = replacement
+            new_file_content = (
+                file_content[:replacement_start]
+                + applied_replacement
+                + file_content[replacement_end:]
             )
-        elif occurrences > 1:
+        elif occurrences == 0:
+            replacement_match = self._find_unique_expanded_line_span(file_content, old_str)
+            if replacement_match is None:
+                raise ToolError(
+                    f"No replacement was performed, old_str `{old_str}` did not appear verbatim in {path}."
+                )
+            replacement_line, replacement_start, replacement_end, matched_text = replacement_match
+            span_replacement = self._restore_matched_indentation(matched_text, replacement)
+            span_replacement = self._preserve_semantically_unchanged_lines(
+                matched_text,
+                span_replacement,
+            )
+            if (
+                matched_text.endswith("\n")
+                and span_replacement
+                and not span_replacement.endswith("\n")
+            ):
+                span_replacement += "\n"
+            applied_replacement = span_replacement
+            new_file_content = (
+                file_content[:replacement_start]
+                + applied_replacement
+                + file_content[replacement_end:]
+            )
+        else:
             file_content_lines = file_content.split("\n")
             lines = [idx + 1 for idx, line in enumerate(file_content_lines) if old_str in line]
             raise ToolError(
                 f"No replacement was performed. Multiple occurrences of old_str `{old_str}` in lines {lines}. Please ensure it is unique"
             )
 
-        # Replace old_str with new_str
-        new_file_content = file_content.replace(old_str, new_str)
-
-        # Write the new content to the file
         self.write_file(path, new_file_content)
 
-        # Create a snippet of the edited section
-        replacement_line = file_content.split(old_str)[0].count("\n")
         start_line = max(0, replacement_line - SNIPPET_LINES)
-        end_line = replacement_line + SNIPPET_LINES + new_str.count("\n")
+        end_line = replacement_line + SNIPPET_LINES + applied_replacement.count("\n")
         snippet = "\n".join(new_file_content.split("\n")[start_line : end_line + 1])
 
         # Prepare the success message
@@ -245,10 +267,115 @@ Notes for using the `str_replace` command:
             output=success_msg,
         )
 
+    def _find_unique_expanded_line_span(
+        self, file_content: str, old_str: str
+    ) -> tuple[int, int, int, str] | None:
+        """Find a unique line span when the model copied tab-expanded view output.
+
+        The view command expands tabs for readability. This fallback compares
+        tab-expanded line spans, but replaces only the original matched span so
+        unrelated indentation in the rest of the file is preserved exactly.
+        """
+        old_line_count = len(old_str.splitlines()) or 1
+        target = old_str.expandtabs().rstrip("\n")
+        lines = file_content.splitlines(keepends=True)
+        offsets: list[int] = []
+        current_offset = 0
+        for line in lines:
+            offsets.append(current_offset)
+            current_offset += len(line)
+        matches: list[tuple[int, int, int, str]] = []
+
+        for line_index in range(0, len(lines) - old_line_count + 1):
+            span_text = "".join(lines[line_index : line_index + old_line_count])
+            if span_text.expandtabs().rstrip("\n") != target:
+                continue
+            start_offset = offsets[line_index]
+            end_offset = start_offset + len(span_text)
+            matches.append((line_index, start_offset, end_offset, span_text))
+
+        if len(matches) == 1:
+            return matches[0]
+        if len(matches) > 1:
+            match_lines = [match[0] + 1 for match in matches]
+            raise ToolError(
+                f"No replacement was performed. Multiple tab-expanded matches for old_str `{old_str}` start at lines {match_lines}. Please ensure it is unique"
+            )
+        return None
+
+    @staticmethod
+    def _leading_whitespace(line: str) -> str:
+        return line[: len(line) - len(line.lstrip(" \t"))]
+
+    @classmethod
+    def _restore_matched_indentation(cls, matched_text: str, replacement: str) -> str:
+        """Map tab-expanded leading indentation back to the matched file style."""
+        indentation_by_width: dict[int, str] = {}
+        for line in matched_text.splitlines():
+            indentation = cls._leading_whitespace(line)
+            if not indentation:
+                continue
+            indentation_by_width.setdefault(len(indentation.expandtabs()), indentation)
+        if not indentation_by_width:
+            return replacement
+
+        restored_lines: list[str] = []
+        for line in replacement.splitlines(keepends=True):
+            indentation = cls._leading_whitespace(line)
+            if indentation:
+                original_indentation = indentation_by_width.get(len(indentation.expandtabs()))
+                if original_indentation is not None:
+                    line = original_indentation + line[len(indentation):]
+            restored_lines.append(line)
+        return "".join(restored_lines)
+
+    @staticmethod
+    def _expanded_line_key(line: str) -> str:
+        """Return exactly what the tab-expanding view renders for one line."""
+        return line.rstrip("\r\n").expandtabs()
+
+    @classmethod
+    def _preserve_semantically_unchanged_lines(
+        cls,
+        matched_text: str,
+        replacement: str,
+    ) -> str:
+        """Keep original bytes for unchanged lines in tab-expanded replacements.
+
+        Models often copy from `view`, where tabs are expanded for readability.
+        If a replacement block adds one line next to unchanged catalog rows, the
+        unchanged rows can come back with internal tabs converted to spaces. For
+        lines whose tab-expanded rendering uniquely matches an original line
+        in the replaced span, preserve the original line exactly.
+        """
+        original_by_key: dict[str, str] = {}
+        duplicate_keys: set[str] = set()
+        for line in matched_text.splitlines(keepends=True):
+            key = cls._expanded_line_key(line)
+            if not key:
+                continue
+            if key in original_by_key:
+                duplicate_keys.add(key)
+            else:
+                original_by_key[key] = line
+        for key in duplicate_keys:
+            original_by_key.pop(key, None)
+
+        preserved_lines: list[str] = []
+        for line in replacement.splitlines(keepends=True):
+            key = cls._expanded_line_key(line)
+            original_line = original_by_key.get(key)
+            if original_line is not None:
+                if line.endswith(("\n", "\r")):
+                    line = original_line
+                else:
+                    line = original_line.rstrip("\r\n")
+            preserved_lines.append(line)
+        return "".join(preserved_lines)
+
     def _insert(self, path: Path, insert_line: int, new_str: str) -> ToolExecResult:
         """Implement the insert command, which inserts new_str at the specified line in the file content."""
-        file_text = self.read_file(path).expandtabs()
-        new_str = new_str.expandtabs()
+        file_text = self.read_file(path)
         file_text_lines = file_text.split("\n")
         n_lines_file = len(file_text_lines)
 

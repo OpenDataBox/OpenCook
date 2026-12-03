@@ -25,9 +25,9 @@ BUILTIN_GROUPS = [
     "table", "time", "timestamp", "timetz", "uuid"
 ]
 
-# 单函数/函数并集 的映射文件（与 ClickHouse 相同格式：type=function, keyword, testcases.test_files）
-# FUNCTION_MAPPING_JSON = "/home/shuhang/database_test/function_test_统计信息/duckdb_output/duckDB_functionsV5_with_testcase.json"
-FUNCTION_MAPPING_JSON = "/data/wei/program/DBCooker/data/benchmark/duckdb/duckdb_functions_with_testcase_code_understand.json"
+# Optional function-to-test mapping (ClickHouse-compatible JSON format).
+# Configure it only when running function-specific DuckDB tests.
+FUNCTION_MAPPING_JSON = os.environ.get("OPENCOOK_DUCKDB_FUNCTION_MAPPING_JSON", "")
 
 # ========================= 工具函数 =========================
 # 放到工具函数区
@@ -269,6 +269,10 @@ def run_single_test_file(test_file_path: str, duckdb_root: str, timeout: Optiona
 # ========================= DuckDB 测试运行（函数相关） =========================
 
 def _load_function_mapping() -> Tuple[bool, List[dict], str]:
+    if not FUNCTION_MAPPING_JSON:
+        return False, [], (
+            "Set OPENCOOK_DUCKDB_FUNCTION_MAPPING_JSON to run function-specific tests."
+        )
     if not os.path.exists(FUNCTION_MAPPING_JSON):
         return False, [], f"找不到映射 JSON: {FUNCTION_MAPPING_JSON}"
     try:

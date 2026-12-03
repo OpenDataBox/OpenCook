@@ -40,9 +40,10 @@
 ## 🗞️ News
 
 
+> - **\[11 / 2026\]** **OpenCook** now ships its first reusable coding cookbook recipes in [`open-cookbook`](./open-cookbook). The initial collection covers built-in SQL functions in SQLite, PostgreSQL, and DuckDB, with guidance on implementation entry points, registration patterns, function families, and common failure modes. Community contributions are welcome! 🍳 📚
 > - **\[06 / 2026\]** Our demo paper "*DBCooker: A Database Kernel-Specialized Coding Agent Harness*" has been accepted by [VLDB 2026](https://www.vldb.org/pvldb/vol19/p4842-zhou.pdf)! 🎉 📚
-> - **\[04 / 2026\]**  **OpenCook v1.0** is live, the first project-specific personalization layer purpose-built for coding agents. The demo video can be found on [YouTube](https://www.youtube.com/watch?v=JmgN2mUS2Qk). We are currently working to prepare reusable coding recipes. Community contributions are welcome! 🔔 👫
-> - **\[02 / 2026\]** Our paper "*Automating Database-Native Function Code Synthesis with LLMs*" has been accepted by [SIGMOD 2026](https://arxiv.org/abs/2604.06231)! 🎉 🎉 🎉
+> - **\[04 / 2026\]**  **OpenCook** is live, the first project-specific personalization layer purpose-built for coding agents. The demo video can be found on [YouTube](https://www.youtube.com/watch?v=JmgN2mUS2Qk). We are currently working to prepare reusable coding recipes. Community contributions are welcome! 🔔 👫
+> - **\[02 / 2026\]** Our paper "*Automating Database-Native Function Code Synthesis with LLMs*" has been accepted by [SIGMOD 2026](https://dl.acm.org/doi/10.1145/3802018)! 🎉 🎉 🎉
 
 
 ## ✨ Introduction
@@ -150,7 +151,7 @@ How OpenCook compares on each of the five personalization requirements covered a
 ### Step 1: Install
 
 ```bash
-git clone https://github.com/weAIDB/OpenCook.git && cd OpenCook
+git clone https://github.com/OpenDataBox/OpenCook.git && cd OpenCook
 uv venv --python 3.10 && source .venv/bin/activate
 uv pip install -e .
 ```
@@ -206,32 +207,32 @@ python -m code_agent --help
 
 ### Step 3: Configure
 
-Use the bundled `opencook_config.yaml` as your starting point, or copy it before editing:
+Copy the bundled example configuration `opencook_config.example.yaml` before editing it:
 
 ```bash
-cp opencook_config.yaml my_opencook_config.yaml
+cp opencook_config.example.yaml opencook_config.yaml
 ```
 
 Then update the database paths, model providers, and agent settings for your environment.
-See `opencook_config.yaml` in the repository root for the full supported structure.
+See `opencook_config.example.yaml` in the repository root for the full supported structure.
 
 You can also point the CLI at a config file globally:
 
 ```bash
-export OPENCOOK_CONFIG_FILE=my_opencook_config.yaml
+export OPENCOOK_CONFIG_FILE=opencook_config.yaml
 ```
 
 ### Step 4: Cook
 
 ```bash
 # Interactive TUI (recommended)
-opencook interactive --config-file my_opencook_config.yaml
+opencook interactive --config-file opencook_config.yaml
 
 # Headless single task
-opencook run "Implement the BOOL_AND aggregate function for SQLite" --config-file my_opencook_config.yaml
+opencook run "Implement the BOOL_AND aggregate function for SQLite" --config-file opencook_config.yaml
 
 # Start an interactive PostgreSQL session
-opencook interactive --database postgresql --config-file my_opencook_config.yaml
+opencook interactive --database postgresql --config-file opencook_config.yaml
 ```
 
 
@@ -297,7 +298,14 @@ Each agent role (Plan / Code / Test) can use a **different model and provider** 
 
 ### Write a Recipe
 
-OpenCook ships a built-in recipe library at `open-cookbook/` in the repository root. User-created recipes go in `.opencook/skills/` inside your project directory and are auto-discovered at runtime. Both locations use `SKILL.md` as the entry file:
+OpenCook ships a built-in recipe library at `open-cookbook/` in the repository
+root. User-created recipes go in
+`.opencook/skills/` inside your project directory and are auto-discovered at
+runtime. Both locations use `SKILL.md` as the entry file:
+
+The bundled library currently covers SQLite, PostgreSQL, and DuckDB built-in
+SQL functions, including implementation entry points, registration patterns,
+function-family guidance, and common failure modes.
 
 ```
 .opencook/skills/
