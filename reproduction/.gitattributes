@@ -1,0 +1,4 @@
+# Preserve fixture hashes and original SQLite whitespace on every platform.
+cases/** -text
+cases/**/initial/** -whitespace
+examples/** -text -whitespace

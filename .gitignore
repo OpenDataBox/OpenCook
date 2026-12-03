@@ -18,3 +18,16 @@ results/
 /tests/
 /skill-evals/
 /internal-tests/
+
+# Local credentials and generated replay output
+.env.*
+!.env.example
+!.env.sample
+/.aws/
+/.ssh/
+/travis_auth.json
+/credentials.json
+/opencook_config.local.*
+/my_opencook_config*.yaml
+/my_opencook_config*.yml
+/opencook-replay-output/

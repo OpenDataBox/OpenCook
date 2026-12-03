@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "case_id": "sqlite-sum",
+  "case_type": "implementation-restoration",
+  "description": "Restore SQLite sum(X): aggregate step and finalization callbacks, then restore SQL registration. Shared numeric helpers and window inverse callback remain in the initial snapshot.",
+  "task": {
+    "database": "sqlite",
+    "func_name": "sum",
+    "description": "Restore SQLite sum(X): aggregate step and finalization callbacks, then restore SQL registration. Shared numeric helpers and window inverse callback remain in the initial snapshot."
+  },
+  "provenance": {
+    "reply_origin": "scripted",
+    "historical_llm_recording": false,
+    "source_project": "SQLite",
+    "source_version": "3.50.4",
+    "source_file": "src/func.c",
+    "local_git_snapshot": "8ed5e7365e6f12f427910188bbf6b254daad2ef6",
+    "reference_source_sha256": "1c3393ade13667182c0ddfc69d2d5601222e036fcd72286ac56084fbc58f4f6a",
+    "preparation": "Removed named implementation callbacks and one SQL registration line from a fixed source file; scripted replies restore the exact original bytes.",
+    "limitations": "Only one source file is bundled. This is not a complete or buildable database distribution, a new model generation, or a full Agent run.",
+    "removed_callbacks": [
+      "sumStep",
+      "sumFinalize"
+    ],
+    "license": "SQLite public domain; original source header retained."
+  },
+  "files": {
+    "src/func.c": {
+      "initial_sha256": "bfb9410075e32cbb26462100c719f0380495f2020f1a732481c90a02ab8d82c6",
+      "expected_sha256": "1c3393ade13667182c0ddfc69d2d5601222e036fcd72286ac56084fbc58f4f6a"
+    }
+  },
+  "replay_sha256": "06126a8dc97399d93089ec948ccc85440e850f75039a099d0d6afbe769155cf2"
+}

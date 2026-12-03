@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "kind": "scripted",
+  "turns": [
+    {
+      "content": "Inspect the local source around the missing implementation or registration.",
+      "tool_calls": [
+        {
+          "name": "str_replace_based_edit_tool",
+          "arguments": {
+            "command": "view",
+            "path": "src/func.c",
+            "view_range": [
+              1922,
+              1931
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "content": "Restore sumStep using the bundled SQLite implementation.",
+      "tool_calls": [
+        {
+          "name": "str_replace_based_edit_tool",
+          "arguments": {
+            "command": "str_replace",
+            "path": "src/func.c",
+            "old_str": "/* OPENCOOK_REPLAY: restore sumStep here. */\n",
+            "new_str": "static void sumStep(sqlite3_context *context, int argc, sqlite3_value **argv){\n  SumCtx *p;\n  int type;\n  assert( argc==1 );\n  UNUSED_PARAMETER(argc);\n  p = sqlite3_aggregate_context(context, sizeof(*p));\n  type = sqlite3_value_numeric_type(argv[0]);\n  if( p && type!=SQLITE_NULL ){\n    p->cnt++;\n    if( p->approx==0 ){\n      if( type!=SQLITE_INTEGER ){\n        kahanBabuskaNeumaierInit(p, p->iSum);\n        p->approx = 1;\n        kahanBabuskaNeumaierStep(p, sqlite3_value_double(argv[0]));\n      }else{\n        i64 x = p->iSum;\n        if( sqlite3AddInt64(&x, sqlite3_value_int64(argv[0]))==0 ){\n          p->iSum = x;\n        }else{\n          p->ovrfl = 1;\n          kahanBabuskaNeumaierInit(p, p->iSum);\n          p->approx = 1;\n          kahanBabuskaNeumaierStepInt64(p, sqlite3_value_int64(argv[0]));\n        }\n      }\n    }else{\n      if( type==SQLITE_INTEGER ){\n        kahanBabuskaNeumaierStepInt64(p, sqlite3_value_int64(argv[0]));\n      }else{\n        p->ovrfl = 0;\n        kahanBabuskaNeumaierStep(p, sqlite3_value_double(argv[0]));\n      }\n    }\n  }\n}\n"
+          }
+        }
+      ]
+    },
+    {
+      "content": "Read the edited source. Compilation and SQL execution are intentionally skipped.",
+      "tool_calls": [
+        {
+          "name": "str_replace_based_edit_tool",
+          "arguments": {
+            "command": "view",
+            "path": "src/func.c",
+            "view_range": [
+              1922,
+              1931
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "content": "Inspect the local source around the missing implementation or registration.",
+      "tool_calls": [
+        {
+          "name": "str_replace_based_edit_tool",
+          "arguments": {
+            "command": "view",
+            "path": "src/func.c",
+            "view_range": [
+              1991,
+              2000
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "content": "Restore sumFinalize using the bundled SQLite implementation.",
+      "tool_calls": [
+        {
+          "name": "str_replace_based_edit_tool",
+          "arguments": {
+            "command": "str_replace",
+            "path": "src/func.c",
+            "old_str": "/* OPENCOOK_REPLAY: restore sumFinalize here. */\n",
+            "new_str": "static void sumFinalize(sqlite3_context *context){\n  SumCtx *p;\n  p = sqlite3_aggregate_context(context, 0);\n  if( p && p->cnt>0 ){\n    if( p->approx ){\n      if( p->ovrfl ){\n        sqlite3_result_error(context,\"integer overflow\",-1);\n      }else if( !sqlite3IsOverflow(p->rErr) ){\n        sqlite3_result_double(context, p->rSum+p->rErr);\n      }else{\n        sqlite3_result_double(context, p->rSum);\n      }\n    }else{\n      sqlite3_result_int64(context, p->iSum);\n    }\n  }\n}\n"
+          }
+        }
+      ]
+    },
+    {
+      "content": "Read the edited source. Compilation and SQL execution are intentionally skipped.",
+      "tool_calls": [
+        {
+          "name": "str_replace_based_edit_tool",
+          "arguments": {
+            "command": "view",
+            "path": "src/func.c",
+            "view_range": [
+              1991,
+              2000
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "content": "Inspect the local source around the missing implementation or registration.",
+      "tool_calls": [
+        {
+          "name": "str_replace_based_edit_tool",
+          "arguments": {
+            "command": "view",
+            "path": "src/func.c",
+            "view_range": [
+              2851,
+              2860
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "content": "Restore the SQL function registration.",
+      "tool_calls": [
+        {
+          "name": "str_replace_based_edit_tool",
+          "arguments": {
+            "command": "str_replace",
+            "path": "src/func.c",
+            "old_str": "    /* OPENCOOK_REPLAY: restore sqlite-sum registration here. */\n",
+            "new_str": "    WAGGREGATE(sum,   1,0,0, sumStep, sumFinalize, sumFinalize, sumInverse, 0),\n"
+          }
+        }
+      ]
+    },
+    {
+      "content": "Read the edited source. Compilation and SQL execution are intentionally skipped.",
+      "tool_calls": [
+        {
+          "name": "str_replace_based_edit_tool",
+          "arguments": {
+            "command": "view",
+            "path": "src/func.c",
+            "view_range": [
+              2851,
+              2860
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "content": "Editing is complete. The runner will compare the actual source hash and export a newly generated patch and report.",
+      "tool_calls": []
+    }
+  ]
+}

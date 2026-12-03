@@ -1,0 +1,79 @@
+--- a/src/func.c
++++ b/src/func.c
+@@ -1922,7 +1922,41 @@
+ ** value.  TOTAL never fails, but SUM might throw an exception if
+ ** it overflows an integer.
+ */
+-/* OPENCOOK_REPLAY: restore sumStep here. */
++static void sumStep(sqlite3_context *context, int argc, sqlite3_value **argv){
++  SumCtx *p;
++  int type;
++  assert( argc==1 );
++  UNUSED_PARAMETER(argc);
++  p = sqlite3_aggregate_context(context, sizeof(*p));
++  type = sqlite3_value_numeric_type(argv[0]);
++  if( p && type!=SQLITE_NULL ){
++    p->cnt++;
++    if( p->approx==0 ){
++      if( type!=SQLITE_INTEGER ){
++        kahanBabuskaNeumaierInit(p, p->iSum);
++        p->approx = 1;
++        kahanBabuskaNeumaierStep(p, sqlite3_value_double(argv[0]));
++      }else{
++        i64 x = p->iSum;
++        if( sqlite3AddInt64(&x, sqlite3_value_int64(argv[0]))==0 ){
++          p->iSum = x;
++        }else{
++          p->ovrfl = 1;
++          kahanBabuskaNeumaierInit(p, p->iSum);
++          p->approx = 1;
++          kahanBabuskaNeumaierStepInt64(p, sqlite3_value_int64(argv[0]));
++        }
++      }
++    }else{
++      if( type==SQLITE_INTEGER ){
++        kahanBabuskaNeumaierStepInt64(p, sqlite3_value_int64(argv[0]));
++      }else{
++        p->ovrfl = 0;
++        kahanBabuskaNeumaierStep(p, sqlite3_value_double(argv[0]));
++      }
++    }
++  }
++}
+ #ifndef SQLITE_OMIT_WINDOWFUNC
+ static void sumInverse(sqlite3_context *context, int argc, sqlite3_value**argv){
+   SumCtx *p;
+@@ -1957,7 +1991,23 @@
+ #else
+ # define sumInverse 0
+ #endif /* SQLITE_OMIT_WINDOWFUNC */
+-/* OPENCOOK_REPLAY: restore sumFinalize here. */
++static void sumFinalize(sqlite3_context *context){
++  SumCtx *p;
++  p = sqlite3_aggregate_context(context, 0);
++  if( p && p->cnt>0 ){
++    if( p->approx ){
++      if( p->ovrfl ){
++        sqlite3_result_error(context,"integer overflow",-1);
++      }else if( !sqlite3IsOverflow(p->rErr) ){
++        sqlite3_result_double(context, p->rSum+p->rErr);
++      }else{
++        sqlite3_result_double(context, p->rSum);
++      }
++    }else{
++      sqlite3_result_int64(context, p->iSum);
++    }
++  }
++}
+ static void avgFinalize(sqlite3_context *context){
+   SumCtx *p;
+   p = sqlite3_aggregate_context(context, 0);
+@@ -2801,7 +2851,7 @@
+     FUNCTION(substr,             3, 0, 0, substrFunc       ),
+     FUNCTION(substring,          2, 0, 0, substrFunc       ),
+     FUNCTION(substring,          3, 0, 0, substrFunc       ),
+-    /* OPENCOOK_REPLAY: restore sqlite-sum registration here. */
++    WAGGREGATE(sum,   1,0,0, sumStep, sumFinalize, sumFinalize, sumInverse, 0),
+     WAGGREGATE(total, 1,0,0, sumStep,totalFinalize,totalFinalize,sumInverse, 0),
+     WAGGREGATE(avg,   1,0,0, sumStep, avgFinalize, avgFinalize, sumInverse, 0),
+     WAGGREGATE(count, 0,0,0, countStep,

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "case_id": "sqlite-abs",
+  "case_type": "implementation-restoration",
+  "description": "Restore SQLite abs(X): integer, floating-point, NULL and integer-overflow branches, then restore SQL registration.",
+  "task": {
+    "database": "sqlite",
+    "func_name": "abs",
+    "description": "Restore SQLite abs(X): integer, floating-point, NULL and integer-overflow branches, then restore SQL registration."
+  },
+  "provenance": {
+    "reply_origin": "scripted",
+    "historical_llm_recording": false,
+    "source_project": "SQLite",
+    "source_version": "3.50.4",
+    "source_file": "src/func.c",
+    "local_git_snapshot": "8ed5e7365e6f12f427910188bbf6b254daad2ef6",
+    "reference_source_sha256": "1c3393ade13667182c0ddfc69d2d5601222e036fcd72286ac56084fbc58f4f6a",
+    "preparation": "Removed named implementation callbacks and one SQL registration line from a fixed source file; scripted replies restore the exact original bytes.",
+    "limitations": "Only one source file is bundled. This is not a complete or buildable database distribution, a new model generation, or a full Agent run.",
+    "removed_callbacks": [
+      "absFunc"
+    ],
+    "license": "SQLite public domain; original source header retained."
+  },
+  "files": {
+    "src/func.c": {
+      "initial_sha256": "28d298ef90e59c87070c65a49b812ded08770f2ca64eb60ad261fdcd1f386283",
+      "expected_sha256": "1c3393ade13667182c0ddfc69d2d5601222e036fcd72286ac56084fbc58f4f6a"
+    }
+  },
+  "replay_sha256": "ec6c9d349a47071ae9daba3341052331bc610aac77a1abf79a4720ea36b49a15"
+}

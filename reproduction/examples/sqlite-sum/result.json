@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "case_id": "sqlite-sum",
+  "mode": "edit-replay",
+  "case_type": "implementation-restoration",
+  "reply_origin": "scripted",
+  "started_at": "2026-12-03T13:49:30.494030+00:00",
+  "success": true,
+  "editing_completed": true,
+  "matches_expected_files": true,
+  "patch_nonempty": true,
+  "build_status": "skipped",
+  "sql_test_status": "skipped",
+  "full_agent_loop": "not_executed",
+  "llm_api_calls": 0,
+  "shell_commands_executed": 0,
+  "files": {
+    "src/func.c": {
+      "actual_sha256": "1c3393ade13667182c0ddfc69d2d5601222e036fcd72286ac56084fbc58f4f6a",
+      "expected_sha256": "1c3393ade13667182c0ddfc69d2d5601222e036fcd72286ac56084fbc58f4f6a",
+      "matches": true
+    }
+  },
+  "error": null,
+  "finished_at": "2026-12-03T13:49:30.503168+00:00"
+}

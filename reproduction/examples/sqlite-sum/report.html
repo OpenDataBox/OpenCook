@@ -1,0 +1,239 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenCook edit replay: sqlite-sum</title>
+<style>body{max-width:1000px;margin:40px auto;padding:0 20px;font:16px/1.6 system-ui}
+pre{background:#f3f5f7;padding:16px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:bold}a{color:#1357a6}</style>
+<h1>OpenCook edit replay: sqlite-sum</h1>
+<p><strong>Editing completed.</strong>
+Scripted replies; real file edits. Build and SQL tests were skipped.
+This run does not evaluate an LLM or the full Agent loop.</p>
+<nav><a href="result.json">Result JSON</a> · <a href="trajectory.json">Trajectory</a> ·
+<a href="implementation.patch">Generated patch</a></nav>
+<h2>Result</h2><pre>{
+  &quot;schema_version&quot;: 1,
+  &quot;case_id&quot;: &quot;sqlite-sum&quot;,
+  &quot;mode&quot;: &quot;edit-replay&quot;,
+  &quot;case_type&quot;: &quot;implementation-restoration&quot;,
+  &quot;reply_origin&quot;: &quot;scripted&quot;,
+  &quot;started_at&quot;: &quot;2026-12-03T13:49:30.494030+00:00&quot;,
+  &quot;success&quot;: true,
+  &quot;editing_completed&quot;: true,
+  &quot;matches_expected_files&quot;: true,
+  &quot;patch_nonempty&quot;: true,
+  &quot;build_status&quot;: &quot;skipped&quot;,
+  &quot;sql_test_status&quot;: &quot;skipped&quot;,
+  &quot;full_agent_loop&quot;: &quot;not_executed&quot;,
+  &quot;llm_api_calls&quot;: 0,
+  &quot;shell_commands_executed&quot;: 0,
+  &quot;files&quot;: {
+    &quot;src/func.c&quot;: {
+      &quot;actual_sha256&quot;: &quot;1c3393ade13667182c0ddfc69d2d5601222e036fcd72286ac56084fbc58f4f6a&quot;,
+      &quot;expected_sha256&quot;: &quot;1c3393ade13667182c0ddfc69d2d5601222e036fcd72286ac56084fbc58f4f6a&quot;,
+      &quot;matches&quot;: true
+    }
+  },
+  &quot;error&quot;: null,
+  &quot;finished_at&quot;: &quot;2026-12-03T13:49:30.503168+00:00&quot;
+}</pre>
+<h2>Execution</h2><details open><summary>Turn 1</summary><p>Inspect the local source around the missing implementation or registration.</p><pre>{
+  &quot;name&quot;: &quot;str_replace_based_edit_tool&quot;,
+  &quot;arguments&quot;: {
+    &quot;command&quot;: &quot;view&quot;,
+    &quot;path&quot;: &quot;src/func.c&quot;,
+    &quot;view_range&quot;: [
+      1922,
+      1931
+    ]
+  }
+}</pre><pre>{
+  &quot;call_id&quot;: &quot;turn-1-call-1&quot;,
+  &quot;success&quot;: true,
+  &quot;output&quot;: &quot; 1922  ** value.  TOTAL never fails, but SUM might throw an exception if\n 1923  ** it overflows an integer.\n 1924  */\n 1925  /* OPENCOOK_REPLAY: restore sumStep here. */\n 1926  #ifndef SQLITE_OMIT_WINDOWFUNC\n 1927  static void sumInverse(sqlite3_context *context, int argc, sqlite3_value**argv){\n 1928    SumCtx *p;\n 1929    int type;\n 1930    assert( argc==1 );\n 1931    UNUSED_PARAMETER(argc);&quot;
+}</pre></details><details open><summary>Turn 2</summary><p>Restore sumStep using the bundled SQLite implementation.</p><pre>{
+  &quot;name&quot;: &quot;str_replace_based_edit_tool&quot;,
+  &quot;arguments&quot;: {
+    &quot;command&quot;: &quot;str_replace&quot;,
+    &quot;path&quot;: &quot;src/func.c&quot;,
+    &quot;old_str&quot;: &quot;/* OPENCOOK_REPLAY: restore sumStep here. */\n&quot;,
+    &quot;new_str&quot;: &quot;static void sumStep(sqlite3_context *context, int argc, sqlite3_value **argv){\n  SumCtx *p;\n  int type;\n  assert( argc==1 );\n  UNUSED_PARAMETER(argc);\n  p = sqlite3_aggregate_context(context, sizeof(*p));\n  type = sqlite3_value_numeric_type(argv[0]);\n  if( p &amp;&amp; type!=SQLITE_NULL ){\n    p-&gt;cnt++;\n    if( p-&gt;approx==0 ){\n      if( type!=SQLITE_INTEGER ){\n        kahanBabuskaNeumaierInit(p, p-&gt;iSum);\n        p-&gt;approx = 1;\n        kahanBabuskaNeumaierStep(p, sqlite3_value_double(argv[0]));\n      }else{\n        i64 x = p-&gt;iSum;\n        if( sqlite3AddInt64(&amp;x, sqlite3_value_int64(argv[0]))==0 ){\n          p-&gt;iSum = x;\n        }else{\n          p-&gt;ovrfl = 1;\n          kahanBabuskaNeumaierInit(p, p-&gt;iSum);\n          p-&gt;approx = 1;\n          kahanBabuskaNeumaierStepInt64(p, sqlite3_value_int64(argv[0]));\n        }\n      }\n    }else{\n      if( type==SQLITE_INTEGER ){\n        kahanBabuskaNeumaierStepInt64(p, sqlite3_value_int64(argv[0]));\n      }else{\n        p-&gt;ovrfl = 0;\n        kahanBabuskaNeumaierStep(p, sqlite3_value_double(argv[0]));\n      }\n    }\n  }\n}\n&quot;
+  }
+}</pre><pre>{
+  &quot;call_id&quot;: &quot;turn-2-call-1&quot;,
+  &quot;success&quot;: true,
+  &quot;output&quot;: &quot;Edited src/func.c: one exact replacement&quot;
+}</pre></details><details open><summary>Turn 3</summary><p>Read the edited source. Compilation and SQL execution are intentionally skipped.</p><pre>{
+  &quot;name&quot;: &quot;str_replace_based_edit_tool&quot;,
+  &quot;arguments&quot;: {
+    &quot;command&quot;: &quot;view&quot;,
+    &quot;path&quot;: &quot;src/func.c&quot;,
+    &quot;view_range&quot;: [
+      1922,
+      1931
+    ]
+  }
+}</pre><pre>{
+  &quot;call_id&quot;: &quot;turn-3-call-1&quot;,
+  &quot;success&quot;: true,
+  &quot;output&quot;: &quot; 1922  ** value.  TOTAL never fails, but SUM might throw an exception if\n 1923  ** it overflows an integer.\n 1924  */\n 1925  static void sumStep(sqlite3_context *context, int argc, sqlite3_value **argv){\n 1926    SumCtx *p;\n 1927    int type;\n 1928    assert( argc==1 );\n 1929    UNUSED_PARAMETER(argc);\n 1930    p = sqlite3_aggregate_context(context, sizeof(*p));\n 1931    type = sqlite3_value_numeric_type(argv[0]);&quot;
+}</pre></details><details open><summary>Turn 4</summary><p>Inspect the local source around the missing implementation or registration.</p><pre>{
+  &quot;name&quot;: &quot;str_replace_based_edit_tool&quot;,
+  &quot;arguments&quot;: {
+    &quot;command&quot;: &quot;view&quot;,
+    &quot;path&quot;: &quot;src/func.c&quot;,
+    &quot;view_range&quot;: [
+      1991,
+      2000
+    ]
+  }
+}</pre><pre>{
+  &quot;call_id&quot;: &quot;turn-4-call-1&quot;,
+  &quot;success&quot;: true,
+  &quot;output&quot;: &quot; 1991  #else\n 1992  # define sumInverse 0\n 1993  #endif /* SQLITE_OMIT_WINDOWFUNC */\n 1994  /* OPENCOOK_REPLAY: restore sumFinalize here. */\n 1995  static void avgFinalize(sqlite3_context *context){\n 1996    SumCtx *p;\n 1997    p = sqlite3_aggregate_context(context, 0);\n 1998    if( p &amp;&amp; p-&gt;cnt&gt;0 ){\n 1999      double r;\n 2000      if( p-&gt;approx ){&quot;
+}</pre></details><details open><summary>Turn 5</summary><p>Restore sumFinalize using the bundled SQLite implementation.</p><pre>{
+  &quot;name&quot;: &quot;str_replace_based_edit_tool&quot;,
+  &quot;arguments&quot;: {
+    &quot;command&quot;: &quot;str_replace&quot;,
+    &quot;path&quot;: &quot;src/func.c&quot;,
+    &quot;old_str&quot;: &quot;/* OPENCOOK_REPLAY: restore sumFinalize here. */\n&quot;,
+    &quot;new_str&quot;: &quot;static void sumFinalize(sqlite3_context *context){\n  SumCtx *p;\n  p = sqlite3_aggregate_context(context, 0);\n  if( p &amp;&amp; p-&gt;cnt&gt;0 ){\n    if( p-&gt;approx ){\n      if( p-&gt;ovrfl ){\n        sqlite3_result_error(context,\&quot;integer overflow\&quot;,-1);\n      }else if( !sqlite3IsOverflow(p-&gt;rErr) ){\n        sqlite3_result_double(context, p-&gt;rSum+p-&gt;rErr);\n      }else{\n        sqlite3_result_double(context, p-&gt;rSum);\n      }\n    }else{\n      sqlite3_result_int64(context, p-&gt;iSum);\n    }\n  }\n}\n&quot;
+  }
+}</pre><pre>{
+  &quot;call_id&quot;: &quot;turn-5-call-1&quot;,
+  &quot;success&quot;: true,
+  &quot;output&quot;: &quot;Edited src/func.c: one exact replacement&quot;
+}</pre></details><details open><summary>Turn 6</summary><p>Read the edited source. Compilation and SQL execution are intentionally skipped.</p><pre>{
+  &quot;name&quot;: &quot;str_replace_based_edit_tool&quot;,
+  &quot;arguments&quot;: {
+    &quot;command&quot;: &quot;view&quot;,
+    &quot;path&quot;: &quot;src/func.c&quot;,
+    &quot;view_range&quot;: [
+      1991,
+      2000
+    ]
+  }
+}</pre><pre>{
+  &quot;call_id&quot;: &quot;turn-6-call-1&quot;,
+  &quot;success&quot;: true,
+  &quot;output&quot;: &quot; 1991  #else\n 1992  # define sumInverse 0\n 1993  #endif /* SQLITE_OMIT_WINDOWFUNC */\n 1994  static void sumFinalize(sqlite3_context *context){\n 1995    SumCtx *p;\n 1996    p = sqlite3_aggregate_context(context, 0);\n 1997    if( p &amp;&amp; p-&gt;cnt&gt;0 ){\n 1998      if( p-&gt;approx ){\n 1999        if( p-&gt;ovrfl ){\n 2000          sqlite3_result_error(context,\&quot;integer overflow\&quot;,-1);&quot;
+}</pre></details><details open><summary>Turn 7</summary><p>Inspect the local source around the missing implementation or registration.</p><pre>{
+  &quot;name&quot;: &quot;str_replace_based_edit_tool&quot;,
+  &quot;arguments&quot;: {
+    &quot;command&quot;: &quot;view&quot;,
+    &quot;path&quot;: &quot;src/func.c&quot;,
+    &quot;view_range&quot;: [
+      2851,
+      2860
+    ]
+  }
+}</pre><pre>{
+  &quot;call_id&quot;: &quot;turn-7-call-1&quot;,
+  &quot;success&quot;: true,
+  &quot;output&quot;: &quot; 2851      FUNCTION(substr,             3, 0, 0, substrFunc       ),\n 2852      FUNCTION(substring,          2, 0, 0, substrFunc       ),\n 2853      FUNCTION(substring,          3, 0, 0, substrFunc       ),\n 2854      /* OPENCOOK_REPLAY: restore sqlite-sum registration here. */\n 2855      WAGGREGATE(total, 1,0,0, sumStep,totalFinalize,totalFinalize,sumInverse, 0),\n 2856      WAGGREGATE(avg,   1,0,0, sumStep, avgFinalize, avgFinalize, sumInverse, 0),\n 2857      WAGGREGATE(count, 0,0,0, countStep,\n 2858          countFinalize, countFinalize, countInverse,\n 2859          SQLITE_FUNC_COUNT|SQLITE_FUNC_ANYORDER  ),\n 2860      WAGGREGATE(count, 1,0,0, countStep,&quot;
+}</pre></details><details open><summary>Turn 8</summary><p>Restore the SQL function registration.</p><pre>{
+  &quot;name&quot;: &quot;str_replace_based_edit_tool&quot;,
+  &quot;arguments&quot;: {
+    &quot;command&quot;: &quot;str_replace&quot;,
+    &quot;path&quot;: &quot;src/func.c&quot;,
+    &quot;old_str&quot;: &quot;    /* OPENCOOK_REPLAY: restore sqlite-sum registration here. */\n&quot;,
+    &quot;new_str&quot;: &quot;    WAGGREGATE(sum,   1,0,0, sumStep, sumFinalize, sumFinalize, sumInverse, 0),\n&quot;
+  }
+}</pre><pre>{
+  &quot;call_id&quot;: &quot;turn-8-call-1&quot;,
+  &quot;success&quot;: true,
+  &quot;output&quot;: &quot;Edited src/func.c: one exact replacement&quot;
+}</pre></details><details open><summary>Turn 9</summary><p>Read the edited source. Compilation and SQL execution are intentionally skipped.</p><pre>{
+  &quot;name&quot;: &quot;str_replace_based_edit_tool&quot;,
+  &quot;arguments&quot;: {
+    &quot;command&quot;: &quot;view&quot;,
+    &quot;path&quot;: &quot;src/func.c&quot;,
+    &quot;view_range&quot;: [
+      2851,
+      2860
+    ]
+  }
+}</pre><pre>{
+  &quot;call_id&quot;: &quot;turn-9-call-1&quot;,
+  &quot;success&quot;: true,
+  &quot;output&quot;: &quot; 2851      FUNCTION(substr,             3, 0, 0, substrFunc       ),\n 2852      FUNCTION(substring,          2, 0, 0, substrFunc       ),\n 2853      FUNCTION(substring,          3, 0, 0, substrFunc       ),\n 2854      WAGGREGATE(sum,   1,0,0, sumStep, sumFinalize, sumFinalize, sumInverse, 0),\n 2855      WAGGREGATE(total, 1,0,0, sumStep,totalFinalize,totalFinalize,sumInverse, 0),\n 2856      WAGGREGATE(avg,   1,0,0, sumStep, avgFinalize, avgFinalize, sumInverse, 0),\n 2857      WAGGREGATE(count, 0,0,0, countStep,\n 2858          countFinalize, countFinalize, countInverse,\n 2859          SQLITE_FUNC_COUNT|SQLITE_FUNC_ANYORDER  ),\n 2860      WAGGREGATE(count, 1,0,0, countStep,&quot;
+}</pre></details><details open><summary>Turn 10</summary><p>Editing is complete. The runner will compare the actual source hash and export a newly generated patch and report.</p><pre></pre><pre></pre></details>
+<h2>Generated patch</h2><pre>--- a/src/func.c
++++ b/src/func.c
+@@ -1922,7 +1922,41 @@
+ ** value.  TOTAL never fails, but SUM might throw an exception if
+ ** it overflows an integer.
+ */
+-/* OPENCOOK_REPLAY: restore sumStep here. */
++static void sumStep(sqlite3_context *context, int argc, sqlite3_value **argv){
++  SumCtx *p;
++  int type;
++  assert( argc==1 );
++  UNUSED_PARAMETER(argc);
++  p = sqlite3_aggregate_context(context, sizeof(*p));
++  type = sqlite3_value_numeric_type(argv[0]);
++  if( p &amp;&amp; type!=SQLITE_NULL ){
++    p-&gt;cnt++;
++    if( p-&gt;approx==0 ){
++      if( type!=SQLITE_INTEGER ){
++        kahanBabuskaNeumaierInit(p, p-&gt;iSum);
++        p-&gt;approx = 1;
++        kahanBabuskaNeumaierStep(p, sqlite3_value_double(argv[0]));
++      }else{
++        i64 x = p-&gt;iSum;
++        if( sqlite3AddInt64(&amp;x, sqlite3_value_int64(argv[0]))==0 ){
++          p-&gt;iSum = x;
++        }else{
++          p-&gt;ovrfl = 1;
++          kahanBabuskaNeumaierInit(p, p-&gt;iSum);
++          p-&gt;approx = 1;
++          kahanBabuskaNeumaierStepInt64(p, sqlite3_value_int64(argv[0]));
++        }
++      }
++    }else{
++      if( type==SQLITE_INTEGER ){
++        kahanBabuskaNeumaierStepInt64(p, sqlite3_value_int64(argv[0]));
++      }else{
++        p-&gt;ovrfl = 0;
++        kahanBabuskaNeumaierStep(p, sqlite3_value_double(argv[0]));
++      }
++    }
++  }
++}
+ #ifndef SQLITE_OMIT_WINDOWFUNC
+ static void sumInverse(sqlite3_context *context, int argc, sqlite3_value**argv){
+   SumCtx *p;
+@@ -1957,7 +1991,23 @@
+ #else
+ # define sumInverse 0
+ #endif /* SQLITE_OMIT_WINDOWFUNC */
+-/* OPENCOOK_REPLAY: restore sumFinalize here. */
++static void sumFinalize(sqlite3_context *context){
++  SumCtx *p;
++  p = sqlite3_aggregate_context(context, 0);
++  if( p &amp;&amp; p-&gt;cnt&gt;0 ){
++    if( p-&gt;approx ){
++      if( p-&gt;ovrfl ){
++        sqlite3_result_error(context,&quot;integer overflow&quot;,-1);
++      }else if( !sqlite3IsOverflow(p-&gt;rErr) ){
++        sqlite3_result_double(context, p-&gt;rSum+p-&gt;rErr);
++      }else{
++        sqlite3_result_double(context, p-&gt;rSum);
++      }
++    }else{
++      sqlite3_result_int64(context, p-&gt;iSum);
++    }
++  }
++}
+ static void avgFinalize(sqlite3_context *context){
+   SumCtx *p;
+   p = sqlite3_aggregate_context(context, 0);
+@@ -2801,7 +2851,7 @@
+     FUNCTION(substr,             3, 0, 0, substrFunc       ),
+     FUNCTION(substring,          2, 0, 0, substrFunc       ),
+     FUNCTION(substring,          3, 0, 0, substrFunc       ),
+-    /* OPENCOOK_REPLAY: restore sqlite-sum registration here. */
++    WAGGREGATE(sum,   1,0,0, sumStep, sumFinalize, sumFinalize, sumInverse, 0),
+     WAGGREGATE(total, 1,0,0, sumStep,totalFinalize,totalFinalize,sumInverse, 0),
+     WAGGREGATE(avg,   1,0,0, sumStep, avgFinalize, avgFinalize, sumInverse, 0),
+     WAGGREGATE(count, 0,0,0, countStep,
+</pre></html>

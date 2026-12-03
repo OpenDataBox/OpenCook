@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "case_id": "sqlite-abs",
+  "mode": "edit-replay",
+  "reply_origin": "scripted",
+  "steps": [
+    {
+      "turn": 1,
+      "content": "Inspect the local source around the missing implementation or registration.",
+      "tool_calls": [
+        {
+          "name": "str_replace_based_edit_tool",
+          "arguments": {
+            "command": "view",
+            "path": "src/func.c",
+            "view_range": [
+              191,
+              200
+            ]
+          }
+        }
+      ],
+      "tool_results": [
+        {
+          "call_id": "turn-1-call-1",
+          "success": true,
+          "output": "  191  ** IMP: R-23979-26855 The abs(X) function returns the absolute value of\n  192  ** the numeric argument X.\n  193  */\n  194  /* OPENCOOK_REPLAY: restore absFunc here. */\n  195  \n  196  /*\n  197  ** Implementation of the instr() function.\n  198  **\n  199  ** instr(haystack,needle) finds the first occurrence of needle\n  200  ** in haystack and returns the number of previous characters plus 1,"
+        }
+      ]
+    },
+    {
+      "turn": 2,
+      "content": "Restore absFunc using the bundled SQLite implementation.",
+      "tool_calls": [
+        {
+          "name": "str_replace_based_edit_tool",
+          "arguments": {
+            "command": "str_replace",
+            "path": "src/func.c",
+            "old_str": "/* OPENCOOK_REPLAY: restore absFunc here. */\n",
+            "new_str": "static void absFunc(sqlite3_context *context, int argc, sqlite3_value **argv){\n  assert( argc==1 );\n  UNUSED_PARAMETER(argc);\n  switch( sqlite3_value_type(argv[0]) ){\n    case SQLITE_INTEGER: {\n      i64 iVal = sqlite3_value_int64(argv[0]);\n      if( iVal<0 ){\n        if( iVal==SMALLEST_INT64 ){\n          /* IMP: R-31676-45509 If X is the integer -9223372036854775808\n          ** then abs(X) throws an integer overflow error since there is no\n          ** equivalent positive 64-bit two complement value. */\n          sqlite3_result_error(context, \"integer overflow\", -1);\n          return;\n        }\n        iVal = -iVal;\n      }\n      sqlite3_result_int64(context, iVal);\n      break;\n    }\n    case SQLITE_NULL: {\n      /* IMP: R-37434-19929 Abs(X) returns NULL if X is NULL. */\n      sqlite3_result_null(context);\n      break;\n    }\n    default: {\n      /* Because sqlite3_value_double() returns 0.0 if the argument is not\n      ** something that can be converted into a number, we have:\n      ** IMP: R-01992-00519 Abs(X) returns 0.0 if X is a string or blob\n      ** that cannot be converted to a numeric value.\n      */\n      double rVal = sqlite3_value_double(argv[0]);\n      if( rVal<0 ) rVal = -rVal;\n      sqlite3_result_double(context, rVal);\n      break;\n    }\n  }\n}\n"
+          }
+        }
+      ],
+      "tool_results": [
+        {
+          "call_id": "turn-2-call-1",
+          "success": true,
+          "output": "Edited src/func.c: one exact replacement"
+        }
+      ]
+    },
+    {
+      "turn": 3,
+      "content": "Read the edited source. Compilation and SQL execution are intentionally skipped.",
+      "tool_calls": [
+        {
+          "name": "str_replace_based_edit_tool",
+          "arguments": {
+            "command": "view",
+            "path": "src/func.c",
+            "view_range": [
+              191,
+              200
+            ]
+          }
+        }
+      ],
+      "tool_results": [
+        {
+          "call_id": "turn-3-call-1",
+          "success": true,
+          "output": "  191  ** IMP: R-23979-26855 The abs(X) function returns the absolute value of\n  192  ** the numeric argument X.\n  193  */\n  194  static void absFunc(sqlite3_context *context, int argc, sqlite3_value **argv){\n  195    assert( argc==1 );\n  196    UNUSED_PARAMETER(argc);\n  197    switch( sqlite3_value_type(argv[0]) ){\n  198      case SQLITE_INTEGER: {\n  199        i64 iVal = sqlite3_value_int64(argv[0]);\n  200        if( iVal<0 ){"
+        }
+      ]
+    },
+    {
+      "turn": 4,
+      "content": "Inspect the local source around the missing implementation or registration.",
+      "tool_calls": [
+        {
+          "name": "str_replace_based_edit_tool",
+          "arguments": {
+            "command": "view",
+            "path": "src/func.c",
+            "view_range": [
+              2816,
+              2825
+            ]
+          }
+        }
+      ],
+      "tool_results": [
+        {
+          "call_id": "turn-4-call-1",
+          "success": true,
+          "output": " 2816      FUNCTION(format,            -1, 0, 0, printfFunc       ),\n 2817      FUNCTION(unicode,            1, 0, 0, unicodeFunc      ),\n 2818      FUNCTION(char,              -1, 0, 0, charFunc         ),\n 2819      /* OPENCOOK_REPLAY: restore sqlite-abs registration here. */\n 2820  #ifdef SQLITE_DEBUG\n 2821      FUNCTION(fpdecode,           3, 0, 0, fpdecodeFunc     ),\n 2822      FUNCTION(parseuri,          -1, 0, 0, parseuriFunc     ),\n 2823  #endif\n 2824  #ifndef SQLITE_OMIT_FLOATING_POINT\n 2825      FUNCTION(round,              1, 0, 0, roundFunc        ),"
+        }
+      ]
+    },
+    {
+      "turn": 5,
+      "content": "Restore the SQL function registration.",
+      "tool_calls": [
+        {
+          "name": "str_replace_based_edit_tool",
+          "arguments": {
+            "command": "str_replace",
+            "path": "src/func.c",
+            "old_str": "    /* OPENCOOK_REPLAY: restore sqlite-abs registration here. */\n",
+            "new_str": "    FUNCTION(abs,                1, 0, 0, absFunc          ),\n"
+          }
+        }
+      ],
+      "tool_results": [
+        {
+          "call_id": "turn-5-call-1",
+          "success": true,
+          "output": "Edited src/func.c: one exact replacement"
+        }
+      ]
+    },
+    {
+      "turn": 6,
+      "content": "Read the edited source. Compilation and SQL execution are intentionally skipped.",
+      "tool_calls": [
+        {
+          "name": "str_replace_based_edit_tool",
+          "arguments": {
+            "command": "view",
+            "path": "src/func.c",
+            "view_range": [
+              2816,
+              2825
+            ]
+          }
+        }
+      ],
+      "tool_results": [
+        {
+          "call_id": "turn-6-call-1",
+          "success": true,
+          "output": " 2816      FUNCTION(format,            -1, 0, 0, printfFunc       ),\n 2817      FUNCTION(unicode,            1, 0, 0, unicodeFunc      ),\n 2818      FUNCTION(char,              -1, 0, 0, charFunc         ),\n 2819      FUNCTION(abs,                1, 0, 0, absFunc          ),\n 2820  #ifdef SQLITE_DEBUG\n 2821      FUNCTION(fpdecode,           3, 0, 0, fpdecodeFunc     ),\n 2822      FUNCTION(parseuri,          -1, 0, 0, parseuriFunc     ),\n 2823  #endif\n 2824  #ifndef SQLITE_OMIT_FLOATING_POINT\n 2825      FUNCTION(round,              1, 0, 0, roundFunc        ),"
+        }
+      ]
+    },
+    {
+      "turn": 7,
+      "content": "Editing is complete. The runner will compare the actual source hash and export a newly generated patch and report.",
+      "tool_calls": [],
+      "tool_results": []
+    }
+  ]
+}
