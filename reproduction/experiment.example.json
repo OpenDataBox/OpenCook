@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "agent_config": "../opencook_config.yaml",
+  "timeout_seconds": 1800,
+  "databases": {
+    "sqlite": {
+      "repository": "/path/to/pristine/sqlite",
+      "revision": "8ed5e7365e6f12f427910188bbf6b254daad2ef6",
+      "build": [
+        "make",
+        "-j2"
+      ],
+      "test": [
+        "python3",
+        "/path/to/check_function.py",
+        "--database",
+        "{database}",
+        "--function",
+        "{function_name}",
+        "--source",
+        "{source}"
+      ]
+    },
+    "postgresql": {
+      "repository": "/path/to/pristine/postgresql",
+      "revision": "5b40ce749c6fed49772458fca0fda633ae390b08",
+      "build": [
+        "make",
+        "-j2"
+      ],
+      "test": [
+        "python3",
+        "/path/to/check_function.py",
+        "--database",
+        "{database}",
+        "--function",
+        "{function_name}",
+        "--source",
+        "{source}"
+      ]
+    },
+    "duckdb": {
+      "repository": "/path/to/pristine/duckdb",
+      "revision": "71c5c07cdd295e9409c0505885033ae9eb6b5ddd",
+      "build": [
+        "make",
+        "-j2"
+      ],
+      "test": [
+        "python3",
+        "/path/to/check_function.py",
+        "--database",
+        "{database}",
+        "--function",
+        "{function_name}",
+        "--source",
+        "{source}"
+      ]
+    }
+  }
+}

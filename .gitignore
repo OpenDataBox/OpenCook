@@ -31,3 +31,11 @@ results/
 /my_opencook_config*.yaml
 /my_opencook_config*.yml
 /opencook-replay-output/
+
+# Local audit evidence and maintainer-only exports
+/.local-audit/
+/benchmark/manifest.json
+/benchmark/prepare.py
+/reproduction/tests/
+/reproduction/experiment.local.json
+/experiment.local.json

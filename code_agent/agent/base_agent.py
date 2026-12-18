@@ -3,6 +3,8 @@
 # SPDX-License-Identifier: MIT
 
 """Base Agent class for LLM-based agents."""
+from __future__ import annotations
+
 import asyncio
 import functools
 import json
@@ -17,7 +19,6 @@ from abc import ABC, abstractmethod
 
 logger = logging.getLogger(__name__)
 
-import sqlglot
 
 from pyexpat.errors import messages
 _spec_files = {
@@ -27,15 +28,15 @@ _spec_files = {
 }
 
 from code_agent.agent.agent_basics import AgentExecution, AgentState, AgentStep, AgentStepState
-from code_agent.tools import tools_registry
 from code_agent.tools.base import Tool, ToolCall, ToolCallArguments, ToolExecutor, ToolResult
-from code_agent.tools.bash_tool import BashTool
-from code_agent.tools.ckg.ckg_database import clear_older_ckg
-from code_agent.utils.cli import CLIConsole
-from code_agent.utils.cli.cli_console import ToolApprovalRequest
-from code_agent.utils.config import AgentConfig, ModelConfig
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from code_agent.utils.cli import CLIConsole
+    from code_agent.utils.cli.cli_console import ToolApprovalRequest
+    from code_agent.utils.config import AgentConfig, ModelConfig
+    from code_agent.utils.llm_clients.llm_client import LLMClient
 from code_agent.utils.llm_clients.llm_basics import LLMMessage, LLMResponse
-from code_agent.utils.llm_clients.llm_client import LLMClient
 from code_agent.utils.trajectory_recorder import TrajectoryRecorder
 
 # Tools that are auto-approved in interactive mode — no user confirmation needed.
@@ -49,14 +50,18 @@ class BaseAgent(ABC):
     _tool_caller: ToolExecutor
 
     def __init__(
-            self, agent_config: AgentConfig, agent_type: str = "base_agent"
+            self, agent_config: AgentConfig, agent_type: str = "base_agent",
+            *, llm_client=None, tools: list[Tool] | None = None, cleanup_ckg: bool = True
     ):
         """Initialize the agent.
         Args:
             agent_config: Configuration object containing model parameters and other settings.
         """
         self._agent_config = agent_config
-        self._llm_client = LLMClient(agent_config.model)
+        if llm_client is None:
+            from code_agent.utils.llm_clients.llm_client import LLMClient
+            llm_client = LLMClient(agent_config.model)
+        self._llm_client = llm_client
         self._model_config = agent_config.model
         self._max_steps = agent_config.max_steps
         self._run_steps = agent_config.run_steps
@@ -65,13 +70,18 @@ class BaseAgent(ABC):
         self._extra_args: dict = {}
         self.db_name: dict = {}  # set by Agent wrapper after construction
         self.spec_files: dict = _spec_files
-        self._tools: list[Tool] = [
-            tools_registry[tool_name](model_provider=self._model_config.model_provider.provider)
-            for tool_name in agent_config.tools
-        ]
-        for tool in self._tools:
-            if isinstance(tool, BashTool):
-                tool.set_timeout(agent_config.bash_timeout)
+        if tools is None:
+            from code_agent.tools import tools_registry
+            from code_agent.tools.bash_tool import BashTool
+            self._tools = [
+                tools_registry[name](model_provider=self._model_config.model_provider.provider)
+                for name in agent_config.tools
+            ]
+            for tool in self._tools:
+                if isinstance(tool, BashTool):
+                    tool.set_timeout(agent_config.bash_timeout)
+        else:
+            self._tools = list(tools)
         self._tool_caller = ToolExecutor(self._tools)
 
         self._cli_console: CLIConsole | None = None
@@ -97,7 +107,9 @@ class BaseAgent(ABC):
         self._step_boundaries: list[int] = [0]
 
         # CKG tool-specific: clear the older CKG databases
-        clear_older_ckg()
+        if cleanup_ckg:
+            from code_agent.tools.ckg.ckg_database import clear_older_ckg
+            clear_older_ckg()
 
         self.self_specification: str | None = None
         self.other_specification: str | None = None
@@ -657,6 +669,7 @@ class BaseAgent(ABC):
         tool_name: str, arguments: ToolCallArguments
     ) -> ToolApprovalRequest:
         """Build a ToolApprovalRequest from raw tool call data."""
+        from code_agent.utils.cli.cli_console import ToolApprovalRequest
         preview_kind, preview_text = BaseAgent._generate_preview(tool_name, arguments)
         return ToolApprovalRequest(
             tool_name=tool_name,
@@ -1004,6 +1017,7 @@ class BaseAgent(ABC):
         pass
 
     def get_other_specification(self) -> str:
+        import sqlglot
         other_specification = str()
         source_db = self._task["database"]
         for target_db, file in self.spec_files.items():

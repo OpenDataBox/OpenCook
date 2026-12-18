@@ -1,0 +1,2 @@
+# Keep task/checksum bytes stable across platforms.
+tasks.jsonl -text

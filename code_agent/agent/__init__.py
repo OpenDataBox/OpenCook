@@ -24,20 +24,20 @@ def _optional_symbol(module_name: str, symbol_name: str):
         return None
 
 
-Agent = _optional_symbol("code_agent.agent.agent", "Agent")
-BaseAgent = _optional_symbol("code_agent.agent.base_agent", "BaseAgent")
-CodeAgent = _optional_symbol("code_agent.agent.code_agent", "CodeAgent")
-PlanAgent = _optional_symbol("code_agent.subagents.plan_agent", "PlanAgent")
-TestAgent = _optional_symbol("code_agent.subagents.test_agent", "TestAgent")
+_EXPORTS = {
+    "Agent": "code_agent.agent.agent",
+    "BaseAgent": "code_agent.agent.base_agent",
+    "CodeAgent": "code_agent.agent.code_agent",
+    "PlanAgent": "code_agent.subagents.plan_agent",
+    "TestAgent": "code_agent.subagents.test_agent",
+}
 
-__all__ = [
-    name
-    for name, value in (
-        ("Agent", Agent),
-        ("BaseAgent", BaseAgent),
-        ("PlanAgent", PlanAgent),
-        ("CodeAgent", CodeAgent),
-        ("TestAgent", TestAgent),
-    )
-    if value is not None
-]
+
+def __getattr__(name):
+    if name == "__all__":
+        return [key for key in _EXPORTS if __getattr__(key) is not None]
+    if name not in _EXPORTS:
+        raise AttributeError(name)
+    if name not in globals():
+        globals()[name] = _optional_symbol(_EXPORTS[name], name)
+    return globals()[name]
